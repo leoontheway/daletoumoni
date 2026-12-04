@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#ea580c" />
+  <title>大乐透模拟与统计助手</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --front: #ea580c;
+      --front-dan: #9a3412;
+      --front-light: #ffedd5;
+      --back: #0284c7;
+      --back-dan: #1e3a8a;
+      --back-light: #e0f2fe;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #16a34a;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 44px;
+    }
+    header {
+      background: linear-gradient(135deg, #ea580c, #c2410c);
+      color: #fff;
+      padding: 16px 16px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 2px 10px rgba(234, 88, 12, 0.22);
+    }
+    .header-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-title h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: 0.4px; }
+    .header-title p { margin: 2px 0 0; font-size: 11.5px; opacity: 0.92; }
+    .sync-btn {
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.35);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .container { max-width: 820px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 15px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .balls-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .ball {
+      width: 33px;
+      height: 33px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      user-select: none;
+    }
+    .ball-front-solid { background: var(--front); color: #fff; box-shadow: 0 2px 4px rgba(234,88,12,0.25); }
+    .ball-back-solid { background: var(--back); color: #fff; box-shadow: 0 2px 4px rgba(2,132,199,0.25); }
+    .ball-sm { width: 25px; height: 25px; font-size: 11.5px; }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 4px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    /* Mode Switcher */
+    .mode-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .seg-control {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: #fff;
+      color: var(--front);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+
+    /* Dan-Tuo Helper */
+    .dt-helper-box {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: #7c2d12;
+    }
+    .dt-role-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #fdba74;
+    }
+    @media (min-width: 560px) {
+      .dt-role-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .role-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .role-btn {
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .role-btn.active-f-dan { background: var(--front-dan); color: #fff; border-color: #f59e0b; box-shadow: 0 0 0 1.5px #f59e0b; }
+    .role-btn.active-f-tuo { background: var(--front); color: #fff; border-color: var(--front); }
+    .role-btn.active-b-dan { background: var(--back-dan); color: #fff; border-color: #f59e0b; box-shadow: 0 0 0 1.5px #f59e0b; }
+    .role-btn.active-b-tuo { background: var(--back); color: #fff; border-color: var(--back); }
+
+    /* Live Selection Metrics Bar */
+    .live-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .metric-cell .m-val { font-size: 12.5px; font-weight: 800; color: var(--text); }
+    .metric-cell .m-lbl { font-size: 10.5px; color: var(--muted); }
+
+    /* Zone Grouped Picker */
+    .zone-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 10px 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .zone-label::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .picker-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px 4px;
+      margin-bottom: 6px;
+    }
+    @media (min-width: 560px) {
+      .picker-grid { grid-template-columns: repeat(12, 1fr); }
+    }
+    .ball-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; }
+    .pick-ball {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.08s, background 0.12s;
+    }
+    .pick-ball:active { transform: scale(0.92); }
+    .pick-ball.front { color: var(--front); border-color: #fed7aa; }
+    .pick-ball.front.selected { background: var(--front); color: #fff; border-color: var(--front); }
+    .pick-ball.front.dan-selected {
+      background: var(--front-dan);
+      color: #fff;
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 2px #f59e0b;
+    }
+    .pick-ball.back { color: var(--back); border-color: #bae6fd; }
+    .pick-ball.back.selected { background: var(--back); color: #fff; border-color: var(--back); }
+    .pick-ball.back.dan-selected {
+      background: var(--back-dan);
+      color: #fff;
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 2px #f59e0b;
+    }
+
+    .dt-corner-tag {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      font-size: 9px;
+      line-height: 1;
+      padding: 2px 3px;
+      border-radius: 4px;
+      font-weight: 800;
+      pointer-events: none;
+    }
+    .dt-corner-dan { background: #f59e0b; color: #fff; }
+    .dt-corner-tuo { background: #0f172a; color: #fff; }
+
+    .miss-tag { font-size: 10px; color: #94a3b8; line-height: 1; }
+    .miss-tag.high { color: var(--amber); font-weight: 700; }
+
+    /* Additional Bet Toggle */
+    .extra-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-top: 12px;
+      font-size: 12.5px;
+    }
+    .switch-label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; }
+    .switch-label input { width: 16px; height: 16px; accent-color: var(--front); cursor: pointer; }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:active { opacity: 0.8; }
+    .btn-primary { background: var(--front); color: #fff; border-color: var(--front); }
+    .btn-primary:disabled { background: #fdba74; border-color: #fdba74; cursor: not-allowed; }
+    select.issue-select {
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      background: #f8fafc;
+      color: var(--text);
+      max-width: 100%;
+    }
+
+    /* Tickets */
+    .stats-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .stat-val { font-size: 16px; font-weight: 800; color: var(--text); }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .ticket-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 9px;
+      background: #fff;
+    }
+    .ticket-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tag-pill {
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .tag-dt { background: #ffedd5; color: #9a3412; }
+    .tag-extra { background: #e0f2fe; color: #075985; }
+    .prize-tag { font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; }
+    .prize-win { background: #fef3c7; color: #b45309; }
+    .prize-lose { background: #f1f5f9; color: #64748b; }
+    .prize-wait { background: #e0f2fe; color: #0369a1; }
+    .hit-ring { box-shadow: 0 0 0 2.5px #f59e0b !important; }
+    .dim-ball { opacity: 0.4; }
+
+    /* Analytics */
+    .period-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+    .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+    .bar-label { width: 68px; font-weight: 700; color: var(--text); flex-shrink: 0; }
+    .bar-track { flex: 1; height: 10px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+    .bar-fill-front { height: 100%; background: var(--front); border-radius: 999px; }
+    .bar-fill-back { height: 100%; background: var(--back); border-radius: 999px; }
+    .bar-val { width: 78px; text-align: right; color: var(--muted); font-size: 11.5px; flex-shrink: 0; }
+
+    .zone-stack {
+      display: flex;
+      height: 24px;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 8px 0 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .zone-seg-1 { background: #ea580c; display: flex; align-items: center; justify-content: center; }
+    .zone-seg-2 { background: #f59e0b; display: flex; align-items: center; justify-content: center; }
+    .zone-seg-3 { background: #0284c7; display: flex; align-items: center; justify-content: center; }
+
+    .freq-table-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-top: 10px;
+    }
+    @media (min-width: 560px) {
+      .freq-table-grid { grid-template-columns: repeat(6, 1fr); }
+    }
+    .freq-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      background: #fff;
+    }
+    .freq-card.hot { background: #fff7ed; border-color: #fed7aa; }
+    .freq-card.cold { background: #f0f9ff; border-color: #bae6fd; }
+    .freq-meta { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+
+    .history-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .history-row:last-child { border-bottom: none; }
+    .mini-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+    .mini-tag { font-size: 10.5px; padding: 1px 6px; border-radius: 4px; background: #f1f5f9; color: #475569; }
+
+    /* Modal & Footer */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 16px; max-width: 460px; width: 100%; padding: 18px; }
+    textarea.sync-area {
+      width: 100%;
+      height: 110px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12px;
+      font-family: monospace;
+      margin: 10px 0;
+      resize: none;
+    }
+    footer {
+      max-width: 820px;
+      margin: 18px auto 0;
+      padding: 0 16px;
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-title">
+      <h1>大乐透模拟与统计助手</h1>
+      <p id="dataStatus">正在加载开奖数据...</p>
+    </div>
+    <button class="sync-btn" onclick="openSyncModal()">同步码备份</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- 最新开奖结果 -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">最新开奖结果 <span class="badge" id="latestIssueBadge">--</span></span>
+      <span style="font-size:12px;color:var(--muted)" id="latestDateText">--</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div class="balls-row" id="latestBalls"></div>
+      <div class="mini-tags" id="latestMetaTags"></div>
+    </div>
+  </div>
+
+  <!-- 主导航 -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="pick" onclick="switchTab('pick')">模拟选号</button>
+    <button class="tab-btn" data-tab="tickets" onclick="switchTab('tickets')">我的记录 (<span id="ticketCountBadge">0</span>)</button>
+    <button class="tab-btn" data-tab="analytics" onclick="switchTab('analytics')">数据分析</button>
+  </div>
+
+  <!-- Tab 1: 模拟选号 -->
+  <div id="tab-pick">
+    <div class="card">
+      <!-- 玩法切换：普通选号 vs 双区胆拖 -->
+      <div class="mode-bar">
+        <div class="seg-control">
+          <button type="button" class="seg-btn active" id="modeStdBtn" onclick="setPlayMode('standard')">普通选号</button>
+          <button type="button" class="seg-btn" id="modeDtBtn" onclick="setPlayMode('dantuo')">胆拖选号</button>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="btn" style="padding:4px 9px;font-size:12px;" onclick="toggleOmissionLabels()" id="toggleOmitBtn">隐藏遗漏</button>
+          <button class="btn" style="padding:4px 9px;font-size:12px;" id="quickOneBtn" onclick="handleQuickPickOne()">机选1注</button>
+          <button class="btn" style="padding:4px 9px;font-size:12px;" id="quickBatchBtn" onclick="quickPickBatch(5)">机选5注</button>
+          <button class="btn" style="padding:4px 9px;font-size:12px;" onclick="clearSelection()">清空</button>
+        </div>
+      </div>
+
+      <!-- 双区胆拖规则与点击角色切换 -->
+      <div id="dtHelperPanel" class="dt-helper-box hidden">
+        <div><b>双区胆拖规则</b>：前区选 <b>0–4 个胆码</b> + 拖码（前区胆+拖 ≥ 6 个）；后区选 <b>0–1 个胆码</b> + 拖码（后区胆+拖 ≥ 2 个，且至少一区含胆码或复式），系统自动拆分为多注单式记录。</div>
+        <div class="dt-role-grid">
+          <div class="role-group">
+            <span style="font-weight:700;">前区点击设为：</span>
+            <button type="button" class="role-btn active-f-dan" id="roleFDanBtn" onclick="setFrontRole('dan')">前胆 (0~4)</button>
+            <button type="button" class="role-btn" id="roleFTuoBtn" onclick="setFrontRole('tuo')">前拖</button>
+          </div>
+          <div class="role-group">
+            <span style="font-weight:700;">后区点击设为：</span>
+            <button type="button" class="role-btn active-b-dan" id="roleBDanBtn" onclick="setBackRole('dan')">后胆 (0~1)</button>
+            <button type="button" class="role-btn" id="roleBTuoBtn" onclick="setBackRole('tuo')">后拖</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 实时形态指标栏 -->
+      <div class="live-metrics">
+        <div class="metric-cell">
+          <div class="m-val" id="liveCountVal">0前 + 0后</div>
+          <div class="m-lbl" id="liveCountLbl">已选号码</div>
+        </div>
+        <div class="metric-cell">
+          <div class="m-val" id="liveMetric2Val">--</div>
+          <div class="m-lbl" id="liveMetric2Lbl">前区奇偶</div>
+        </div>
+        <div class="metric-cell">
+          <div class="m-val" id="liveMetric3Val">--</div>
+          <div class="m-lbl" id="liveMetric3Lbl">前区三区</div>
+        </div>
+        <div class="metric-cell">
+          <div class="m-val" id="liveMetric4Val">0</div>
+          <div class="m-lbl" id="liveMetric4Lbl">前区和值</div>
+        </div>
+      </div>
+
+      <div class="card-header" style="margin-bottom:4px;">
+        <span class="card-title" style="color:var(--front)" id="frontSectionTitle">前区号码 <span style="font-size:11.5px;font-weight:400;color:var(--muted)">(选5个 · 01-35)</span></span>
+      </div>
+
+      <div class="zone-label">一区 (01 - 12)</div>
+      <div class="picker-grid" id="frontGridZ1"></div>
+
+      <div class="zone-label">二区 (13 - 24)</div>
+      <div class="picker-grid" id="frontGridZ2"></div>
+
+      <div class="zone-label">三区 (25 - 35)</div>
+      <div class="picker-grid" id="frontGridZ3"></div>
+
+      <div class="card-header" style="margin-top:12px;margin-bottom:6px;">
+        <span class="card-title" style="color:var(--back)" id="backSectionTitle">后区号码 <span style="font-size:11.5px;font-weight:400;color:var(--muted)">(选2个 · 01-12)</span></span>
+      </div>
+      <div class="picker-grid" id="backGrid"></div>
+
+      <!-- 追加投注选项 -->
+      <div class="extra-bar">
+        <label class="switch-label">
+          <input type="checkbox" id="extraBetCheck" onchange="updatePickerUI()" />
+          <span>追加投注 <span style="font-weight:400;color:var(--muted);font-size:11.5px;">(每注 3 模拟币，一/二等奖浮动奖金多 80%)</span></span>
+        </label>
+        <span class="badge" id="unitPriceBadge">基本 2币/注</span>
+      </div>
+
+      <div class="controls-row">
+        <div>
+          <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">模拟期号（选已开奖期号可直接测算中奖）</label>
+          <select id="targetIssueSelect" class="issue-select"></select>
+        </div>
+        <button id="addTicketBtn" class="btn btn-primary" disabled onclick="addCurrentTicket()">加入模拟记录 (2模拟币)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2: 我的模拟记录 -->
+  <div id="tab-tickets" class="hidden">
+    <div class="card">
+      <div class="stats-grid-3">
+        <div class="stat-box">
+          <div class="stat-val" id="statTotalCost">0</div>
+          <div class="stat-lbl">累计模拟投入</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--front)" id="statTotalPrize">0</div>
+          <div class="stat-lbl">累计模拟奖金</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--green)" id="statWinCount">0</div>
+          <div class="stat-lbl">累计中奖次数</div>
+        </div>
+      </div>
+      <div class="card-header">
+        <span class="card-title">模拟投注列表</span>
+        <button class="btn" style="padding:4px 10px;font-size:12px;color:var(--front);" onclick="clearAllTickets()">清空记录</button>
+      </div>
+      <div id="ticketListContainer"></div>
+    </div>
+  </div>
+
+  <!-- Tab 3: 数据分析 -->
+  <div id="tab-analytics" class="hidden">
+    <div class="card" style="padding:12px 15px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <span style="font-size:13px;font-weight:700;">统计样本范围 <span class="badge" id="actualSampleBadge">10 期</span></span>
+        <div class="period-bar" id="periodButtons">
+          <button class="pill-btn active" data-period="10" onclick="setPeriod(10)">近 10 期</button>
+          <button class="pill-btn" data-period="30" onclick="setPeriod(30)">近 30 期</button>
+          <button class="pill-btn" data-period="50" onclick="setPeriod(50)">近 50 期</button>
+          <button class="pill-btn" data-period="100" onclick="setPeriod(100)">近 100 期</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. 前区和值走势与分布 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">前区和值走势与分布</span>
+        <span class="badge">理论范围 15-165</span>
+      </div>
+      <div class="stats-grid-3">
+        <div class="stat-box">
+          <div class="stat-val" id="sumAvgVal">--</div>
+          <div class="stat-lbl">平均和值</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--front)" id="sumMaxVal">--</div>
+          <div class="stat-lbl">最高和值</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--back)" id="sumMinVal">--</div>
+          <div class="stat-lbl">最低和值</div>
+        </div>
+      </div>
+      <div id="sumChartBox" style="width:100%;overflow-x:auto;margin-bottom:12px;"></div>
+      <div id="sumRangeBars"></div>
+    </div>
+
+    <!-- 2. 前区奇偶比分析 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">前区奇偶比分布</span>
+        <span class="badge">奇数 : 偶数 (共5码)</span>
+      </div>
+      <div id="oddEvenBars"></div>
+    </div>
+
+    <!-- 3. 前区三区比分析 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">前区三区比分布</span>
+        <span class="badge">一区(01-12) · 二区(13-24) · 三区(25-35)</span>
+      </div>
+      <div class="zone-stack" id="zoneStackBar"></div>
+      <div id="zoneRatioBars"></div>
+    </div>
+
+    <!-- 4. 后区形态分析（奇偶 + 大小） -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">后区形态分布 (01-12)</span>
+        <span class="badge">小号 01-06 · 大号 07-12</span>
+      </div>
+      <div id="backPatternBars"></div>
+    </div>
+
+    <!-- 5. 冷热号与遗漏期明细 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">冷热号与遗漏期统计</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="pill-btn active" id="ballTypeFrontBtn" onclick="setBallType('front')">前区 (01-35)</button>
+          <button class="pill-btn" id="ballTypeBackBtn" onclick="setBallType('back')">后区 (01-12)</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <span style="font-size:11.5px;color:var(--muted);">橙底=热号TOP6 · 蓝底=冷号TOP6 · 遗漏基于全库计算</span>
+        <div style="display:flex;gap:5px;">
+          <button class="pill-btn active" id="sortNumBtn" onclick="setFreqSort('num')">按号码</button>
+          <button class="pill-btn" id="sortFreqBtn" onclick="setFreqSort('freq')">按频次</button>
+          <button class="pill-btn" id="sortMissBtn" onclick="setFreqSort('miss')">按遗漏</button>
+        </div>
+      </div>
+      <div class="freq-table-grid" id="freqOmissionGrid"></div>
+    </div>
+
+    <!-- 历史开奖明细 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">开奖明细与形态</span>
+        <span class="badge" id="historyListCountBadge">共 0 期</span>
+      </div>
+      <div id="historyListContainer"></div>
+      <div id="historyMoreBox" style="text-align:center;margin-top:10px;" class="hidden">
+        <button class="btn" onclick="expandHistoryList()">展开全部样本明细</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 同步码弹窗 -->
+<div class="modal-backdrop" id="syncModal" onclick="if(event.target===this)closeSyncModal()">
+  <div class="modal-box">
+    <div class="card-header">
+      <span class="card-title">跨设备同步码（免登录备份）</span>
+      <button class="btn" style="padding:3px 9px;" onclick="closeSyncModal()">关闭</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:0;">复制下方文本发送到另一台设备粘贴并点击“导入覆盖”，即可无缝转移本地模拟记录。</p>
+    <textarea id="syncTextArea" class="sync-area" placeholder="在此粘贴同步码..."></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn" onclick="copySyncCode()">复制当前同步码</button>
+      <button class="btn btn-primary" onclick="importSyncCode()">导入并覆盖</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  免责声明：本应用仅为个人开发的超级大乐透规则模拟与历史数据统计工具，所有数值均为虚拟演示，不提供任何真实彩票销售、代购、预测或资金交易服务。
+</footer>
+
+<script>
+  const STORAGE_KEY = 'dlt_lite_tickets_v1';
+  const MAX_DANTUO_TICKETS = 500;
+  const FALLBACK_DATA = [
+    {"issue": "2026138", "date": "2026-12-02", "front": ["03", "09", "16", "24", "32"], "back": ["04", "11"]},
+    {"issue": "2026137", "date": "2026-11-30", "front": ["02", "11", "18", "27", "34"], "back": ["02", "09"]},
+    {"issue": "2026136", "date": "2026-11-28", "front": ["05", "12", "19", "25", "31"], "back": ["06", "12"]},
+    {"issue": "2026135", "date": "2026-11-25", "front": ["01", "08", "15", "22", "33"], "back": ["01", "08"]},
+    {"issue": "2026134", "date": "2026-11-23", "front": ["04", "10", "17", "26", "35"], "back": ["03", "10"]},
+    {"issue": "2026133", "date": "2026-11-21", "front": ["06", "13", "20", "28", "30"], "back": ["05", "07"]},
+    {"issue": "2026132", "date": "2026-11-18", "front": ["03", "11", "14", "23", "32"], "back": ["02", "11"]},
+    {"issue": "2026131", "date": "2026-11-16", "front": ["07", "12", "21", "29", "34"], "back": ["04", "08"]},
+    {"issue": "2026130", "date": "2026-11-14", "front": ["02", "09", "16", "24", "31"], "back": ["01", "12"]},
+    {"issue": "2026129", "date": "2026-11-11", "front": ["05", "14", "19", "25", "33"], "back": ["06", "09"]}
+  ];
+
+  let draws = [];
+  let playMode = 'standard'; // 'standard' | 'dantuo'
+  let frontRole = 'dan';     // 'dan' | 'tuo'
+  let backRole = 'dan';      // 'dan' | 'tuo'
+
+  // Standard selection
+  let selectedFronts = new Set();
+  let selectedBacks = new Set();
+
+  // Dan-Tuo selection
+  let danFronts = new Set();
+  let tuoFronts = new Set();
+  let danBacks = new Set();
+  let tuoBacks = new Set();
+
+  let tickets = [];
+  let showOmission = true;
+
+  // Analytics state
+  let currentPeriod = 10;
+  let currentBallType = 'front';
+  let currentFreqSort = 'num';
+  let historyExpanded = false;
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function comb(n, k) {
+    if (k < 0 || k > n) return 0;
+    if (k === 0 || k === n) return 1;
+    if (k > n / 2) k = n - k;
+    let res = 1;
+    for (let i = 1; i <= k; i++) {
+      res = (res * (n - i + 1)) / i;
+    }
+    return Math.round(res);
+  }
+
+  function getCombinations(arr, k) {
+    const result = [];
+    function backtrack(start, path) {
+      if (path.length === k) {
+        result.push([...path]);
+        return;
+      }
+      for (let i = start; i <= arr.length - (k - path.length); i++) {
+        path.push(arr[i]);
+        backtrack(i + 1, path);
+        path.pop();
+      }
+    }
+    backtrack(0, []);
+    return result;
+  }
+
+  function analyzeFronts(fronts) {
+    let odd = 0, z1 = 0, z2 = 0, z3 = 0, sum = 0;
+    fronts.forEach(f => {
+      const n = parseInt(f, 10);
+      sum += n;
+      if (n % 2 === 1) odd++;
+      if (n <= 12) z1++;
+      else if (n <= 24) z2++;
+      else z3++;
+    });
+    return {
+      oddEven: `${odd}:${fronts.length - odd}`,
+      zoneRatio: `${z1}:${z2}:${z3}`,
+      zones: [z1, z2, z3],
+      sum
+    };
+  }
+
+  function computeCurrentOmissions() {
+    const frontMiss = {}, backMiss = {};
+    for (let i = 1; i <= 35; i++) {
+      const code = pad2(i);
+      const idx = draws.findIndex(d => d.front.includes(code));
+      frontMiss[code] = idx === -1 ? draws.length : idx;
+    }
+    for (let i = 1; i <= 12; i++) {
+      const code = pad2(i);
+      const idx = draws.findIndex(d => d.back.includes(code));
+      backMiss[code] = idx === -1 ? draws.length : idx;
+    }
+    return { frontMiss, backMiss };
+  }
+
+  function loadTickets() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      tickets = raw ? JSON.parse(raw) : [];
+    } catch (e) { tickets = []; }
+  }
+
+  function saveTickets() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+    document.getElementById('ticketCountBadge').textContent = tickets.length;
+  }
+
+  async function initData() {
+    loadTickets();
+    try {
+      const res = await fetch('./lottery_data.json?t=' + Date.now());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        draws = data;
+        document.getElementById('dataStatus').textContent = `已同步开奖库 · 共 ${draws.length} 期样本`;
+      } else {
+        throw new Error('Empty');
+      }
+    } catch (err) {
+      draws = FALLBACK_DATA;
+      document.getElementById('dataStatus').textContent = '演示数据模式（运行 Actions 后自动更新为真实100期）';
+    }
+    renderPickerGrids();
+    renderLatestDraw();
+    populateIssueSelect();
+    renderTickets();
+    renderAnalytics();
+  }
+
+  function renderLatestDraw() {
+    const latest = draws[0];
+    if (!latest) return;
+    document.getElementById('latestIssueBadge').textContent = `第 ${latest.issue} 期`;
+    document.getElementById('latestDateText').textContent = `开奖日期：${latest.date}`;
+    document.getElementById('latestBalls').innerHTML =
+      latest.front.map(f => `<span class="ball ball-front-solid">${f}</span>`).join('') +
+      latest.back.map(b => `<span class="ball ball-back-solid">${b}</span>`).join('');
+
+    const meta = analyzeFronts(latest.front);
+    document.getElementById('latestMetaTags').innerHTML = `
+      <span class="mini-tag">前区和值 <b>${meta.sum}</b></span>
+      <span class="mini-tag">奇偶 <b>${meta.oddEven}</b></span>
+      <span class="mini-tag">三区 <b>${meta.zoneRatio}</b></span>
+    `;
+  }
+
+  function getNextIssue(latestIssue) {
+    const num = parseInt(latestIssue, 10);
+    return isNaN(num) ? '2026139' : String(num + 1);
+  }
+
+  function populateIssueSelect() {
+    const sel = document.getElementById('targetIssueSelect');
+    const nextIss = getNextIssue(draws[0]?.issue);
+    let html = `<option value="${nextIss}">第 ${nextIss} 期 (最新待开奖)</option>`;
+    draws.slice(0, 20).forEach(d => {
+      html += `<option value="${d.issue}">第 ${d.issue} 期 (${d.date} 已开奖 · 测兑奖)</option>`;
+    });
+    sel.innerHTML = html;
+  }
+
+  function setPlayMode(mode) {
+    playMode = mode;
+    document.getElementById('modeStdBtn').classList.toggle('active', mode === 'standard');
+    document.getElementById('modeDtBtn').classList.toggle('active', mode === 'dantuo');
+    document.getElementById('dtHelperPanel').classList.toggle('hidden', mode !== 'dantuo');
+    document.getElementById('quickBatchBtn').classList.toggle('hidden', mode === 'dantuo');
+    document.getElementById('quickOneBtn').textContent = mode === 'dantuo' ? '机选胆拖' : '机选1注';
+
+    if (mode === 'standard') {
+      document.getElementById('frontSectionTitle').innerHTML = '前区号码 <span style="font-size:11.5px;font-weight:400;color:var(--muted)">(选5个 · 01-35)</span>';
+      document.getElementById('backSectionTitle').innerHTML = '后区号码 <span style="font-size:11.5px;font-weight:400;color:var(--muted)">(选2个 · 01-12)</span>';
+    } else {
+      document.getElementById('frontSectionTitle').innerHTML = '前区号码 <span style="font-size:11.5px;font-weight:400;color:var(--muted)">(前胆0-4个 + 前拖 · 01-35)</span>';
+      document.getElementById('backSectionTitle').innerHTML = '后区号码 <span style="font-size:11.5px;font-weight:400;color:var(--muted)">(后胆0-1个 + 后拖 · 01-12)</span>';
+    }
+    updatePickerUI();
+  }
+
+  function setFrontRole(role) {
+    frontRole = role;
+    document.getElementById('roleFDanBtn').classList.toggle('active-f-dan', role === 'dan');
+    document.getElementById('roleFTuoBtn').classList.toggle('active-f-tuo', role === 'tuo');
+  }
+
+  function setBackRole(role) {
+    backRole = role;
+    document.getElementById('roleBDanBtn').classList.toggle('active-b-dan', role === 'dan');
+    document.getElementById('roleBTuoBtn').classList.toggle('active-b-tuo', role === 'tuo');
+  }
+
+  function renderPickerGrids() {
+    const { frontMiss, backMiss } = computeCurrentOmissions();
+    const buildFrontRange = (start, end, targetId) => {
+      let html = '';
+      for (let i = start; i <= end; i++) {
+        const code = pad2(i);
+        const miss = frontMiss[code] ?? 0;
+        const missText = miss >= draws.length && draws.length >= 100 ? '100+' : `漏${miss}`;
+        html += `
+          <div class="ball-cell">
+            <button type="button" class="pick-ball front" id="fb-${code}" onclick="toggleFront('${code}')">
+              ${code}
+              <span class="dt-corner-tag hidden" id="fb-tag-${code}"></span>
+            </button>
+            <span class="miss-tag ${miss >= 14 ? 'high' : ''} ${showOmission ? '' : 'hidden'}">${missText}</span>
+          </div>`;
+      }
+      document.getElementById(targetId).innerHTML = html;
+    };
+
+    buildFrontRange(1, 12, 'frontGridZ1');
+    buildFrontRange(13, 24, 'frontGridZ2');
+    buildFrontRange(25, 35, 'frontGridZ3');
+
+    let bHtml = '';
+    for (let i = 1; i <= 12; i++) {
+      const code = pad2(i);
+      const miss = backMiss[code] ?? 0;
+      const missText = miss >= draws.length && draws.length >= 100 ? '100+' : `漏${miss}`;
+      bHtml += `
+        <div class="ball-cell">
+          <button type="button" class="pick-ball back" id="bb-${code}" onclick="toggleBack('${code}')">
+            ${code}
+            <span class="dt-corner-tag hidden" id="bb-tag-${code}"></span>
+          </button>
+          <span class="miss-tag ${miss >= 14 ? 'high' : ''} ${showOmission ? '' : 'hidden'}">${missText}</span>
+        </div>`;
+    }
+    document.getElementById('backGrid').innerHTML = bHtml;
+    updatePickerUI();
+  }
+
+  function toggleOmissionLabels() {
+    showOmission = !showOmission;
+    document.getElementById('toggleOmitBtn').textContent = showOmission ? '隐藏遗漏' : '显示遗漏';
+    document.querySelectorAll('.miss-tag').forEach(el => el.classList.toggle('hidden', !showOmission));
+  }
+
+  function toggleFront(code) {
+    if (playMode === 'standard') {
+      if (selectedFronts.has(code)) {
+        selectedFronts.delete(code);
+      } else {
+        if (selectedFronts.size >= 5) {
+          alert('普通选号前区最多选择 5 个号码');
+          return;
+        }
+        selectedFronts.add(code);
+      }
+    } else {
+      if (danFronts.has(code)) {
+        danFronts.delete(code);
+      } else if (tuoFronts.has(code)) {
+        tuoFronts.delete(code);
+      } else {
+        if (frontRole === 'dan') {
+          if (danFronts.size >= 4) {
+            alert('前区胆码最多选择 4 个号码，已自动切换为前拖标记');
+            setFrontRole('tuo');
+            tuoFronts.add(code);
+          } else {
+            danFronts.add(code);
+            if (danFronts.size === 4) setFrontRole('tuo');
+          }
+        } else {
+          tuoFronts.add(code);
+        }
+      }
+    }
+    updatePickerUI();
+  }
+
+  function toggleBack(code) {
+    if (playMode === 'standard') {
+      if (selectedBacks.has(code)) {
+        selectedBacks.delete(code);
+      } else {
+        if (selectedBacks.size >= 2) {
+          alert('普通选号后区最多选择 2 个号码');
+          return;
+        }
+        selectedBacks.add(code);
+      }
+    } else {
+      if (danBacks.has(code)) {
+        danBacks.delete(code);
+      } else if (tuoBacks.has(code)) {
+        tuoBacks.delete(code);
+      } else {
+        if (backRole === 'dan') {
+          if (danBacks.size >= 1) {
+            alert('后区胆码最多选择 1 个号码，已自动切换为后拖标记');
+            setBackRole('tuo');
+            tuoBacks.add(code);
+          } else {
+            danBacks.add(code);
+            setBackRole('tuo');
+          }
+        } else {
+          tuoBacks.add(code);
+        }
+      }
+    }
+    updatePickerUI();
+  }
+
+  function getDanTuoSummary() {
+    const fd = danFronts.size;
+    const ft = tuoFronts.size;
+    const bd = danBacks.size;
+    const bt = tuoBacks.size;
+    const needFront = 5 - fd;
+    const needBack = 2 - bd;
+
+    const frontOk = fd <= 4 && ft >= needFront && (fd + ft) >= 5;
+    const backOk = bd <= 1 && bt >= needBack && (bd + bt) >= 2;
+    const isMultiCombo = (fd + ft >= 6) || (bd + bt >= 3);
+    const isValid = frontOk && backOk && isMultiCombo;
+
+    const unitPrice = document.getElementById('extraBetCheck').checked ? 3 : 2;
+    const bets = isValid ? comb(ft, needFront) * comb(bt, needBack) : 0;
+    return { fd, ft, bd, bt, needFront, needBack, frontOk, backOk, isMultiCombo, isValid, bets, unitPrice, cost: bets * unitPrice };
+  }
+
+  function updatePickerUI() {
+    const isExtra = document.getElementById('extraBetCheck').checked;
+    const unitPrice = isExtra ? 3 : 2;
+    document.getElementById('unitPriceBadge').textContent = isExtra ? '追加 3币/注' : '基本 2币/注';
+
+    for (let i = 1; i <= 35; i++) {
+      const code = pad2(i);
+      const el = document.getElementById('fb-' + code);
+      const tag = document.getElementById('fb-tag-' + code);
+      if (!el || !tag) continue;
+      el.classList.remove('selected', 'dan-selected');
+      tag.classList.add('hidden');
+      tag.classList.remove('dt-corner-dan', 'dt-corner-tuo');
+
+      if (playMode === 'standard') {
+        if (selectedFronts.has(code)) el.classList.add('selected');
+      } else {
+        if (danFronts.has(code)) {
+          el.classList.add('dan-selected');
+          tag.textContent = '胆';
+          tag.classList.add('dt-corner-dan');
+          tag.classList.remove('hidden');
+        } else if (tuoFronts.has(code)) {
+          el.classList.add('selected');
+          tag.textContent = '拖';
+          tag.classList.add('dt-corner-tuo');
+          tag.classList.remove('hidden');
+        }
+      }
+    }
+
+    for (let i = 1; i <= 12; i++) {
+      const code = pad2(i);
+      const el = document.getElementById('bb-' + code);
+      const tag = document.getElementById('bb-tag-' + code);
+      if (!el || !tag) continue;
+      el.classList.remove('selected', 'dan-selected');
+      tag.classList.add('hidden');
+      tag.classList.remove('dt-corner-dan', 'dt-corner-tuo');
+
+      if (playMode === 'standard') {
+        if (selectedBacks.has(code)) el.classList.add('selected');
+      } else {
+        if (danBacks.has(code)) {
+          el.classList.add('dan-selected');
+          tag.textContent = '胆';
+          tag.classList.add('dt-corner-dan');
+          tag.classList.remove('hidden');
+        } else if (tuoBacks.has(code)) {
+          el.classList.add('selected');
+          tag.textContent = '拖';
+          tag.classList.add('dt-corner-tuo');
+          tag.classList.remove('hidden');
+        }
+      }
+    }
+
+    const addBtn = document.getElementById('addTicketBtn');
+
+    if (playMode === 'standard') {
+      const fArr = Array.from(selectedFronts);
+      document.getElementById('liveCountLbl').textContent = '已选号码';
+      document.getElementById('liveMetric2Lbl').textContent = '前区奇偶';
+      document.getElementById('liveMetric3Lbl').textContent = '前区三区';
+      document.getElementById('liveMetric4Lbl').textContent = '前区和值';
+
+      document.getElementById('liveCountVal').textContent = `${fArr.length}前 + ${selectedBacks.size}后`;
+      if (fArr.length > 0) {
+        const meta = analyzeFronts(fArr);
+        document.getElementById('liveMetric2Val').textContent = meta.oddEven;
+        document.getElementById('liveMetric3Val').textContent = meta.zoneRatio;
+        document.getElementById('liveMetric4Val').textContent = meta.sum;
+      } else {
+        document.getElementById('liveMetric2Val').textContent = '--';
+        document.getElementById('liveMetric3Val').textContent = '--';
+        document.getElementById('liveMetric4Val').textContent = '0';
+      }
+
+      const ok = fArr.length === 5 && selectedBacks.size === 2;
+      addBtn.disabled = !ok;
+      addBtn.textContent = `加入模拟记录 (${unitPrice}模拟币)`;
+    } else {
+      const info = getDanTuoSummary();
+      document.getElementById('liveCountLbl').textContent = '前区胆拖';
+      document.getElementById('liveMetric2Lbl').textContent = '后区胆拖';
+      document.getElementById('liveMetric3Lbl').textContent = '拆分注数';
+      document.getElementById('liveMetric4Lbl').textContent = '模拟投入';
+
+      document.getElementById('liveCountVal').textContent = `${info.fd}胆${info.ft}拖`;
+      document.getElementById('liveMetric2Val').textContent = `${info.bd}胆${info.bt}拖`;
+      document.getElementById('liveMetric3Val').textContent = info.isValid ? `${info.bets} 注` : '未满条件';
+      document.getElementById('liveMetric4Val').textContent = info.isValid ? `${info.cost} 币` : '--';
+
+      if (!info.isValid) {
+        addBtn.disabled = true;
+        if (!info.frontOk) addBtn.textContent = '请补齐前区号码 (胆+拖≥5个)';
+        else if (!info.backOk) addBtn.textContent = '请补齐后区号码 (胆+拖≥2个)';
+        else addBtn.textContent = '胆拖需至少一区总数超出单式 (前≥6或后≥3)';
+      } else if (info.bets > MAX_DANTUO_TICKETS) {
+        addBtn.disabled = true;
+        addBtn.textContent = `单次拆单上限 ${MAX_DANTUO_TICKETS} 注 (当前 ${info.bets} 注)`;
+      } else {
+        addBtn.disabled = false;
+        addBtn.textContent = `一键拆单加入 (${info.bets}注 · ${info.cost}模拟币)`;
+      }
+    }
+  }
+
+  function generateRandomPool(maxNum, count) {
+    const pool = Array.from({length: maxNum}, (_, i) => pad2(i + 1));
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, count);
+  }
+
+  function handleQuickPickOne() {
+    if (playMode === 'standard') {
+      selectedFronts = new Set(generateRandomPool(35, 5));
+      selectedBacks = new Set(generateRandomPool(12, 2));
+      updatePickerUI();
+    } else {
+      // Quick pick a balanced 2-Front-Dan + 4-Front-Tuo + 1-Back-Dan + 2-Back-Tuo (C(4,3)*C(2,1) = 8 bets)
+      const fPool = generateRandomPool(35, 6);
+      const bPool = generateRandomPool(12, 3);
+      danFronts = new Set(fPool.slice(0, 2));
+      tuoFronts = new Set(fPool.slice(2, 6));
+      danBacks = new Set(bPool.slice(0, 1));
+      tuoBacks = new Set(bPool.slice(1, 3));
+      setFrontRole('tuo');
+      setBackRole('tuo');
+      updatePickerUI();
+    }
+  }
+
+  function quickPickBatch(count) {
+    const issue = document.getElementById('targetIssueSelect').value;
+    const isExtra = document.getElementById('extraBetCheck').checked;
+    const nowStr = new Date().toLocaleString('zh-CN', {hour12: false});
+    for (let i = 0; i < count; i++) {
+      tickets.unshift({
+        id: Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 6),
+        issue,
+        front: generateRandomPool(35, 5).sort(),
+        back: generateRandomPool(12, 2).sort(),
+        extra: isExtra,
+        createdAt: nowStr
+      });
+    }
+    saveTickets();
+    renderTickets();
+    switchTab('tickets');
+  }
+
+  function clearSelection() {
+    selectedFronts.clear();
+    selectedBacks.clear();
+    danFronts.clear();
+    tuoFronts.clear();
+    danBacks.clear();
+    tuoBacks.clear();
+    setFrontRole('dan');
+    setBackRole('dan');
+    updatePickerUI();
+  }
+
+  function addCurrentTicket() {
+    const issue = document.getElementById('targetIssueSelect').value;
+    const isExtra = document.getElementById('extraBetCheck').checked;
+    const nowStr = new Date().toLocaleString('zh-CN', {hour12: false});
+
+    if (playMode === 'standard') {
+      if (selectedFronts.size !== 5 || selectedBacks.size !== 2) return;
+      tickets.unshift({
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        issue,
+        front: Array.from(selectedFronts).sort(),
+        back: Array.from(selectedBacks).sort(),
+        extra: isExtra,
+        createdAt: nowStr
+      });
+    } else {
+      const info = getDanTuoSummary();
+      if (!info.isValid || info.bets > MAX_DANTUO_TICKETS) return;
+      const fDanArr = Array.from(danFronts).sort();
+      const fTuoArr = Array.from(tuoFronts).sort();
+      const bDanArr = Array.from(danBacks).sort();
+      const bTuoArr = Array.from(tuoBacks).sort();
+
+      const frontCombos = getCombinations(fTuoArr, info.needFront);
+      const backCombos = getCombinations(bTuoArr, info.needBack);
+      const tagLabel = `胆拖 前${info.fd}胆${info.ft}拖·后${info.bd}胆${info.bt}拖`;
+
+      const newItems = [];
+      frontCombos.forEach((fc, idx1) => {
+        const fullFronts = [...fDanArr, ...fc].sort();
+        backCombos.forEach((bc, idx2) => {
+          const fullBacks = [...bDanArr, ...bc].sort();
+          newItems.push({
+            id: `${Date.now()}-${idx1}-${idx2}-${Math.random().toString(36).slice(2, 5)}`,
+            issue,
+            front: fullFronts,
+            back: fullBacks,
+            extra: isExtra,
+            dtTag: tagLabel,
+            createdAt: nowStr
+          });
+        });
+      });
+      tickets = [...newItems, ...tickets];
+    }
+
+    saveTickets();
+    clearSelection();
+    renderTickets();
+    switchTab('tickets');
+  }
+
+  // Official Super Lotto 9-Tier Prize Rules (with +80% Additional Bet bonus on 1st & 2nd tiers)
+  function evaluatePrize(ticket, draw) {
+    if (!draw) return { status: 'wait', label: '等待开奖', amount: 0, hitFronts: [], hitBacks: [] };
+    const hitFronts = ticket.front.filter(f => draw.front.includes(f));
+    const hitBacks = ticket.back.filter(b => draw.back.includes(b));
+    const fc = hitFronts.length;
+    const bc = hitBacks.length;
+    const isExtra = !!ticket.extra;
+
+    if (fc === 5 && bc === 2) {
+      const amt = isExtra ? 9000000 : 5000000;
+      return { status: 'win', label: isExtra ? '一等奖追加 (模拟 900万)' : '一等奖 (模拟 500万)', amount: amt, hitFronts, hitBacks };
+    }
+    if (fc === 5 && bc === 1) {
+      const amt = isExtra ? 270000 : 150000;
+      return { status: 'win', label: isExtra ? '二等奖追加 (模拟 27万)' : '二等奖 (模拟 15万)', amount: amt, hitFronts, hitBacks };
+    }
+    if (fc === 5 && bc === 0) return { status: 'win', label: '三等奖 (10000元)', amount: 10000, hitFronts, hitBacks };
+    if (fc === 4 && bc === 2) return { status: 'win', label: '四等奖 (3000元)', amount: 3000, hitFronts, hitBacks };
+    if (fc === 4 && bc === 1) return { status: 'win', label: '五等奖 (300元)', amount: 300, hitFronts, hitBacks };
+    if (fc === 3 && bc === 2) return { status: 'win', label: '六等奖 (200元)', amount: 200, hitFronts, hitBacks };
+    if (fc === 4 && bc === 0) return { status: 'win', label: '七等奖 (100元)', amount: 100, hitFronts, hitBacks };
+    if ((fc === 3 && bc === 1) || (fc === 2 && bc === 2)) return { status: 'win', label: '八等奖 (15元)', amount: 15, hitFronts, hitBacks };
+    if ((fc === 3 && bc === 0) || (fc === 1 && bc === 2) || (fc === 2 && bc === 1) || (fc === 0 && bc === 2)) {
+      return { status: 'win', label: '九等奖 (5元)', amount: 5, hitFronts, hitBacks };
+    }
+    return { status: 'lose', label: `未中奖 (中${fc}+${bc})`, amount: 0, hitFronts, hitBacks };
+  }
+
+  function renderTickets() {
+    document.getElementById('ticketCountBadge').textContent = tickets.length;
+    const drawMap = Object.fromEntries(draws.map(d => [d.issue, d]));
+    let totalCost = 0;
+    let totalPrize = 0;
+    let winCount = 0;
+
+    const container = document.getElementById('ticketListContainer');
+    if (tickets.length === 0) {
+      container.innerHTML = '<div style="text-align:center;color:var(--muted);padding:24px 0;font-size:13px;">暂无模拟记录，去“模拟选号”挑一组试试吧！</div>';
+    } else {
+      container.innerHTML = tickets.map(t => {
+        totalCost += t.extra ? 3 : 2;
+        const draw = drawMap[t.issue];
+        const res = evaluatePrize(t, draw);
+        if (res.status === 'win') { totalPrize += res.amount; winCount++; }
+        const tagClass = res.status === 'win' ? 'prize-win' : (res.status === 'wait' ? 'prize-wait' : 'prize-lose');
+
+        const ballsHtml = t.front.map(f => {
+          const hit = draw ? res.hitFronts.includes(f) : true;
+          return `<span class="ball ball-sm ball-front-solid ${draw && !hit ? 'dim-ball' : ''} ${draw && hit ? 'hit-ring' : ''}">${f}</span>`;
+        }).join('') + t.back.map(b => {
+          const hit = draw ? res.hitBacks.includes(b) : true;
+          return `<span class="ball ball-sm ball-back-solid ${draw && !hit ? 'dim-ball' : ''} ${draw && hit ? 'hit-ring' : ''}">${b}</span>`;
+        }).join('');
+
+        const extraBadge = t.extra ? `<span class="tag-pill tag-extra">追加</span>` : '';
+        const dtBadge = t.dtTag ? `<span class="tag-pill tag-dt">${t.dtTag}</span>` : '';
+
+        return `
+          <div class="ticket-item">
+            <div class="ticket-top">
+              <span>第 <b>${t.issue}</b> 期 ${extraBadge} ${dtBadge} · ${t.createdAt}</span>
+              <span class="prize-tag ${tagClass}">${res.label}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="balls-row">${ballsHtml}</div>
+              <button class="btn" style="padding:3px 8px;font-size:11px;color:var(--muted);" onclick="deleteTicket('${t.id}')">删除</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+    document.getElementById('statTotalCost').textContent = totalCost;
+    document.getElementById('statTotalPrize').textContent = totalPrize;
+    document.getElementById('statWinCount').textContent = winCount;
+  }
+
+  function deleteTicket(id) {
+    tickets = tickets.filter(t => t.id !== id);
+    saveTickets();
+    renderTickets();
+  }
+
+  function clearAllTickets() {
+    if (!confirm('确定清空全部本地模拟记录吗？')) return;
+    tickets = [];
+    saveTickets();
+    renderTickets();
+  }
+
+  /* ================= Analytics Rendering ================= */
+  function setPeriod(p) {
+    currentPeriod = p;
+    historyExpanded = false;
+    document.querySelectorAll('#periodButtons .pill-btn').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.period) === p);
+    });
+    renderAnalytics();
+  }
+
+  function setBallType(type) {
+    currentBallType = type;
+    document.getElementById('ballTypeFrontBtn').classList.toggle('active', type === 'front');
+    document.getElementById('ballTypeBackBtn').classList.toggle('active', type === 'back');
+    renderFreqAndOmission(draws.slice(0, currentPeriod));
+  }
+
+  function setFreqSort(sort) {
+    currentFreqSort = sort;
+    document.getElementById('sortNumBtn').classList.toggle('active', sort === 'num');
+    document.getElementById('sortFreqBtn').classList.toggle('active', sort === 'freq');
+    document.getElementById('sortMissBtn').classList.toggle('active', sort === 'miss');
+    renderFreqAndOmission(draws.slice(0, currentPeriod));
+  }
+
+  function expandHistoryList() {
+    historyExpanded = true;
+    renderHistoryRows(draws.slice(0, currentPeriod));
+  }
+
+  function renderAnalytics() {
+    const sample = draws.slice(0, currentPeriod);
+    const n = sample.length;
+    document.getElementById('actualSampleBadge').textContent = `实际样本 ${n} 期`;
+    if (n === 0) return;
+
+    const analyzed = sample.map(d => ({ ...d, meta: analyzeFronts(d.front) }));
+
+    // 1. Sum Value Stats & SVG Chart
+    const sums = analyzed.map(x => x.meta.sum);
+    const avgSum = Math.round(sums.reduce((a, b) => a + b, 0) / n);
+    const maxSum = Math.max(...sums);
+    const minSum = Math.min(...sums);
+    document.getElementById('sumAvgVal').textContent = avgSum;
+    document.getElementById('sumMaxVal').textContent = maxSum;
+    document.getElementById('sumMinVal').textContent = minSum;
+    renderSumSvgChart(analyzed);
+
+    const sumRanges = [
+      { label: '≤ 59', test: s => s <= 59, count: 0 },
+      { label: '60 - 79', test: s => s >= 60 && s <= 79, count: 0 },
+      { label: '80 - 99', test: s => s >= 80 && s <= 99, count: 0 },
+      { label: '100 - 119', test: s => s >= 100 && s <= 119, count: 0 },
+      { label: '≥ 120', test: s => s >= 120, count: 0 }
+    ];
+    sums.forEach(s => { const r = sumRanges.find(item => item.test(s)); if (r) r.count++; });
+    document.getElementById('sumRangeBars').innerHTML = sumRanges.map(r => {
+      const pct = Math.round((r.count / n) * 100);
+      return `
+        <div class="bar-row">
+          <span class="bar-label">${r.label}</span>
+          <div class="bar-track"><div class="bar-fill-front" style="width:${pct}%"></div></div>
+          <span class="bar-val">${r.count}期 (${pct}%)</span>
+        </div>`;
+    }).join('');
+
+    // 2. Front Odd/Even Distribution
+    const oeOrder = ['3:2', '2:3', '4:1', '1:4', '5:0', '0:5'];
+    const oeCounts = Object.fromEntries(oeOrder.map(k => [k, 0]));
+    analyzed.forEach(x => { if (oeCounts[x.meta.oddEven] !== undefined) oeCounts[x.meta.oddEven]++; });
+    document.getElementById('oddEvenBars').innerHTML = oeOrder.map(k => {
+      const c = oeCounts[k];
+      const pct = Math.round((c / n) * 100);
+      return `
+        <div class="bar-row">
+          <span class="bar-label">${k}</span>
+          <div class="bar-track"><div class="bar-fill-front" style="width:${pct}%"></div></div>
+          <span class="bar-val">${c}期 (${pct}%)</span>
+        </div>`;
+    }).join('');
+
+    // 3. Front Three-Zone Distribution
+    let totalZ1 = 0, totalZ2 = 0, totalZ3 = 0;
+    const zonePatternMap = {};
+    analyzed.forEach(x => {
+      totalZ1 += x.meta.zones[0];
+      totalZ2 += x.meta.zones[1];
+      totalZ3 += x.meta.zones[2];
+      zonePatternMap[x.meta.zoneRatio] = (zonePatternMap[x.meta.zoneRatio] || 0) + 1;
+    });
+    const totalBalls = n * 5;
+    const p1 = Math.round((totalZ1 / totalBalls) * 100);
+    const p2 = Math.round((totalZ2 / totalBalls) * 100);
+    const p3 = Math.max(0, 100 - p1 - p2);
+    document.getElementById('zoneStackBar').innerHTML = `
+      <div class="zone-seg-1" style="width:${p1}%">一区 ${p1}%</div>
+      <div class="zone-seg-2" style="width:${p2}%">二区 ${p2}%</div>
+      <div class="zone-seg-3" style="width:${p3}%">三区 ${p3}%</div>
+    `;
+    const topZonePatterns = Object.entries(zonePatternMap)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6);
+    document.getElementById('zoneRatioBars').innerHTML = topZonePatterns.map(([pat, c]) => {
+      const pct = Math.round((c / n) * 100);
+      return `
+        <div class="bar-row">
+          <span class="bar-label">${pat}</span>
+          <div class="bar-track"><div class="bar-fill-back" style="width:${pct}%"></div></div>
+          <span class="bar-val">${c}期 (${pct}%)</span>
+        </div>`;
+    }).join('');
+
+    // 4. Back Zone Pattern Distribution (Odd/Even & Big/Small)
+    const backStats = [
+      { label: '1奇1偶', count: 0 },
+      { label: '全奇 (2:0)', count: 0 },
+      { label: '全偶 (0:2)', count: 0 },
+      { label: '1大1小', count: 0 },
+      { label: '全大 (≥07)', count: 0 },
+      { label: '全小 (≤06)', count: 0 }
+    ];
+    sample.forEach(d => {
+      const b1 = parseInt(d.back[0], 10);
+      const b2 = parseInt(d.back[1], 10);
+      const oddCnt = (b1 % 2) + (b2 % 2);
+      if (oddCnt === 1) backStats[0].count++;
+      else if (oddCnt === 2) backStats[1].count++;
+      else backStats[2].count++;
+
+      const bigCnt = (b1 >= 7 ? 1 : 0) + (b2 >= 7 ? 1 : 0);
+      if (bigCnt === 1) backStats[3].count++;
+      else if (bigCnt === 2) backStats[4].count++;
+      else backStats[5].count++;
+    });
+    document.getElementById('backPatternBars').innerHTML = backStats.map(st => {
+      const pct = Math.round((st.count / n) * 100);
+      return `
+        <div class="bar-row">
+          <span class="bar-label">${st.label}</span>
+          <div class="bar-track"><div class="bar-fill-back" style="width:${pct}%"></div></div>
+          <span class="bar-val">${st.count}期 (${pct}%)</span>
+        </div>`;
+    }).join('');
+
+    renderFreqAndOmission(sample);
+    renderHistoryRows(analyzed);
+  }
+
+  function renderSumSvgChart(analyzedDesc) {
+    const chrono = [...analyzedDesc].reverse();
+    const len = chrono.length;
+    if (len < 2) {
+      document.getElementById('sumChartBox').innerHTML = '';
+      return;
+    }
+    const w = Math.max(320, len <= 30 ? 640 : 720);
+    const h = 155;
+    const padX = 24, padTop = 22, padBot = 24;
+    const plotW = w - padX * 2;
+    const plotH = h - padTop - padBot;
+
+    const vals = chrono.map(d => d.meta.sum);
+    const minV = Math.min(...vals, 45);
+    const maxV = Math.max(...vals, 135);
+    const span = Math.max(1, maxV - minV);
+
+    const pts = chrono.map((d, i) => {
+      const x = padX + (i / (len - 1)) * plotW;
+      const y = padTop + plotH - ((d.meta.sum - minV) / span) * plotH;
+      return { x: x.toFixed(1), y: y.toFixed(1), sum: d.meta.sum, issue: d.issue.slice(-3) };
+    });
+
+    const polyPoints = pts.map(p => `${p.x},${p.y}`).join(' ');
+    const areaPoints = `${pts[0].x},${h - padBot} ${polyPoints} ${pts[pts.length - 1].x},${h - padBot}`;
+    const showDots = len <= 35;
+
+    let labelsSvg = '';
+    pts.forEach((p, idx) => {
+      if (showDots) {
+        labelsSvg += `<circle cx="${p.x}" cy="${p.y}" r="3" fill="#ea580c" />`;
+        if (len <= 15 || idx % 2 === 0 || idx === len - 1) {
+          labelsSvg += `<text x="${p.x}" y="${Number(p.y) - 6}" font-size="9.5" text-anchor="middle" fill="#334155" font-weight="600">${p.sum}</text>`;
+        }
+        if (len <= 12 || idx % 3 === 0 || idx === len - 1) {
+          labelsSvg += `<text x="${p.x}" y="${h - 6}" font-size="9" text-anchor="middle" fill="#94a3b8">${p.issue}</text>`;
+        }
+      } else {
+        if (idx === 0 || idx === Math.floor(len / 2) || idx === len - 1) {
+          labelsSvg += `<circle cx="${p.x}" cy="${p.y}" r="3" fill="#ea580c" />`;
+          labelsSvg += `<text x="${p.x}" y="${Number(p.y) - 6}" font-size="9.5" text-anchor="middle" fill="#334155" font-weight="600">${p.sum}</text>`;
+          labelsSvg += `<text x="${p.x}" y="${h - 6}" font-size="9" text-anchor="middle" fill="#94a3b8">${p.issue}期</text>`;
+        }
+      }
+    });
+
+    document.getElementById('sumChartBox').innerHTML = `
+      <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;">
+        <defs>
+          <linearGradient id="sumGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ea580c" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#ea580c" stop-opacity="0.01"/>
+          </linearGradient>
+        </defs>
+        <line x1="${padX}" y1="${padTop}" x2="${w - padX}" y2="${padTop}" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+        <line x1="${padX}" y1="${padTop + plotH / 2}" x2="${w - padX}" y2="${padTop + plotH / 2}" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+        <line x1="${padX}" y1="${h - padBot}" x2="${w - padX}" y2="${h - padBot}" stroke="#cbd5e1"/>
+        <polygon points="${areaPoints}" fill="url(#sumGrad)" />
+        <polyline fill="none" stroke="#ea580c" stroke-width="2" points="${polyPoints}" />
+        ${labelsSvg}
+      </svg>`;
+  }
+
+  function renderFreqAndOmission(sample) {
+    const isFront = currentBallType === 'front';
+    const maxNum = isFront ? 35 : 12;
+    const { frontMiss, backMiss } = computeCurrentOmissions();
+    const curMissMap = isFront ? frontMiss : backMiss;
+
+    const chronoSample = [...sample].reverse();
+    const items = [];
+
+    for (let i = 1; i <= maxNum; i++) {
+      const code = pad2(i);
+      let count = 0;
+      let maxGap = 0;
+      let runningGap = 0;
+
+      chronoSample.forEach(d => {
+        const hit = isFront ? d.front.includes(code) : d.back.includes(code);
+        if (hit) {
+          count++;
+          if (runningGap > maxGap) maxGap = runningGap;
+          runningGap = 0;
+        } else {
+          runningGap++;
+        }
+      });
+      if (runningGap > maxGap) maxGap = runningGap;
+
+      items.push({
+        code,
+        count,
+        curMiss: curMissMap[code] ?? 0,
+        maxMiss: maxGap
+      });
+    }
+
+    const byFreq = [...items].sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+    const hotSet = new Set(byFreq.slice(0, 6).map(x => x.code));
+    const coldSet = new Set(byFreq.slice(-6).map(x => x.code));
+
+    let displayItems = [...items];
+    if (currentFreqSort === 'freq') {
+      displayItems.sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+    } else if (currentFreqSort === 'miss') {
+      displayItems.sort((a, b) => b.curMiss - a.curMiss || a.code.localeCompare(b.code));
+    }
+
+    document.getElementById('freqOmissionGrid').innerHTML = displayItems.map(item => {
+      const cls = hotSet.has(item.code) ? 'hot' : (coldSet.has(item.code) ? 'cold' : '');
+      const ballCls = isFront ? 'ball-front-solid' : 'ball-back-solid';
+      const curMissStr = item.curMiss >= draws.length && draws.length >= 100 ? '100+' : `${item.curMiss}期`;
+      return `
+        <div class="freq-card ${cls}">
+          <span class="ball ball-sm ${ballCls}">${item.code}</span>
+          <div class="freq-meta">
+            <div>出现 <b>${item.count}</b> 次</div>
+            <div>当前遗漏 <b>${curMissStr}</b></div>
+            <div>样本最大 <b>${item.maxMiss}期</b></div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderHistoryRows(analyzed) {
+    document.getElementById('historyListCountBadge').textContent = `共 ${analyzed.length} 期`;
+    const visible = historyExpanded ? analyzed : analyzed.slice(0, 20);
+    document.getElementById('historyListContainer').innerHTML = visible.map(d => {
+      const m = d.meta || analyzeFronts(d.front);
+      return `
+        <div class="history-row">
+          <div>
+            <div style="font-size:13px;font-weight:700;">第 ${d.issue} 期 <span style="font-weight:400;font-size:11px;color:var(--muted);">(${d.date})</span></div>
+            <div class="mini-tags">
+              <span class="mini-tag">和值 ${m.sum}</span>
+              <span class="mini-tag">奇偶 ${m.oddEven}</span>
+              <span class="mini-tag">三区 ${m.zoneRatio}</span>
+            </div>
+          </div>
+          <div class="balls-row">
+            ${d.front.map(f => `<span class="ball ball-sm ball-front-solid">${f}</span>`).join('')}
+            ${d.back.map(b => `<span class="ball ball-sm ball-back-solid">${b}</span>`).join('')}
+          </div>
+        </div>`;
+    }).join('');
+
+    const moreBox = document.getElementById('historyMoreBox');
+    if (!historyExpanded && analyzed.length > 20) {
+      moreBox.classList.remove('hidden');
+      moreBox.querySelector('button').textContent = `展开全部 ${analyzed.length} 期明细`;
+    } else {
+      moreBox.classList.add('hidden');
+    }
+  }
+
+  function switchTab(tab) {
+    ['pick', 'tickets', 'analytics'].forEach(t => {
+      document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      document.querySelector(`.tab-btn[data-tab="${t}"]`).classList.toggle('active', t === tab);
+    });
+  }
+
+  function openSyncModal() {
+    const payload = JSON.stringify(tickets);
+    document.getElementById('syncTextArea').value = btoa(unescape(encodeURIComponent(payload)));
+    document.getElementById('syncModal').classList.add('open');
+  }
+
+  function closeSyncModal() { document.getElementById('syncModal').classList.remove('open'); }
+
+  function copySyncCode() {
+    const area = document.getElementById('syncTextArea');
+    area.select();
+    document.execCommand('copy');
+    alert('同步码已复制到剪贴板！');
+  }
+
+  function importSyncCode() {
+    try {
+      const raw = document.getElementById('syncTextArea').value.trim();
+      if (!raw) return;
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+      if (!Array.isArray(parsed)) throw new Error('格式错误');
+      tickets = parsed;
+      saveTickets();
+      renderTickets();
+      closeSyncModal();
+      alert(`成功导入 ${tickets.length} 条模拟记录！`);
+    } catch (e) {
+      alert('同步码格式无效，请检查是否完整复制。');
+    }
+  }
+
+  initData();
+</script>
+</body>
+</html>
