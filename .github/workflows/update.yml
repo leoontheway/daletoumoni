@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: 安装依赖（如存在）
+      - name: 安装依赖
         run: |
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
           pip install requests
@@ -38,7 +38,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet lottery_data.json; then
+          if [ -n "$(git status --porcelain lottery_data.json)" ]; then
             git add lottery_data.json
             git commit -m "chore: 自动更新大乐透开奖数据 ($(date -u +'%Y-%m-%d %H:%M UTC'))"
             git push
